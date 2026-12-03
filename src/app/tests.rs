@@ -1272,6 +1272,66 @@ fn clicking_the_input_line_stops_selecting() {
 }
 
 #[test]
+fn the_click_that_brings_the_terminal_back_only_does_that() {
+    let mut app = test_app();
+    let a = room_window(&mut app, "!a:x.org", "Night Owls");
+    app.windows[a].lines.push_back(msg("$1", "pizza tonight?"));
+    app.switch_to(a);
+    let event: OwnedEventId = "$1".try_into().unwrap();
+    let row = ui::RowHit { event: Some(event.clone()), links: Vec::new(), image: None, nick: None };
+    let area = ratatui::layout::Rect::new(0, 0, 40, 5);
+    app.hits.panes.push(ui::PaneHits { area, window: a, rows: vec![row] });
+    let click = |app: &mut App, column, row| {
+        app.on_terminal(Event::Mouse(MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column,
+            row,
+            modifiers: KeyModifiers::NONE,
+        }));
+    };
+
+    // The terminal says it's back, then the click.
+    app.on_terminal(Event::FocusLost);
+    app.on_terminal(Event::FocusGained);
+    click(&mut app, 10, 0);
+    assert_eq!(app.select, None, "the message it lands on isn't selected");
+    app.on_terminal(Event::Key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::NONE)));
+    assert_eq!(app.input.text(), "p", "typing goes in the input line (p isn't pinning it)");
+    click(&mut app, 10, 0);
+    assert_eq!(app.select.as_ref(), Some(&event), "the next click selects as ever");
+
+    // Back without a click (Cmd+Tab): a message left selected isn't.
+    app.on_terminal(Event::FocusLost);
+    app.on_terminal(Event::FocusGained);
+    assert_eq!(app.select, None);
+
+    // The click first, then the terminal saying it's back.
+    app.on_terminal(Event::FocusLost);
+    click(&mut app, 10, 0);
+    app.on_terminal(Event::FocusGained);
+    assert_eq!(app.select, None);
+    click(&mut app, 10, 0);
+    assert!(app.select.is_some(), "a click after both is an ordinary one");
+
+    // Back a while before clicking: an ordinary click.
+    app.on_terminal(Event::FocusLost);
+    app.on_terminal(Event::FocusGained);
+    app.refocused = Some(Instant::now() - FOCUS_CLICK * 2);
+    click(&mut app, 10, 0);
+    assert!(app.select.is_some());
+
+    // Clicking the input line to come back puts the cursor there.
+    app.select = None;
+    app.input.set_text("half typed");
+    screen(&mut app, 100, 20);
+    let (area, text_x, _) = app.hits.input.unwrap();
+    app.on_terminal(Event::FocusLost);
+    app.on_terminal(Event::FocusGained);
+    click(&mut app, text_x + 4, area.y);
+    assert_eq!(app.input.cursor(), 4);
+}
+
+#[test]
 fn typing_a_command_while_selecting_runs_it() {
     let mut app = test_app();
     let a = room_window(&mut app, "!a:x.org", "Night Owls");

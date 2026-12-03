@@ -865,6 +865,9 @@ const LINK_TITLES_MAX: usize = 2000;
 const BELL_GAP: Duration = Duration::from_secs(2);
 /// How long the visual bell flashes.
 const FLASH: Duration = Duration::from_millis(250);
+/// A click this soon after the terminal gets focus back is the one that
+/// brought it back.
+const FOCUS_CLICK: Duration = Duration::from_millis(300);
 /// How soon a second Ctrl+C has to come to quit.
 const QUIT_WINDOW: Duration = Duration::from_secs(2);
 /// Messages the mentions window keeps.
@@ -911,6 +914,8 @@ pub struct App {
     mentions: Vec<(String, OwnedUserId)>,
     /// Whether the terminal has focus (when it reports focus changes).
     focused: bool,
+    /// When it got focus back: a click that soon is the click that did it.
+    refocused: Option<Instant>,
     notify_mode: NotifyMode,
     /// (title, body) waiting to be written after the next draw.
     pub notifications: Vec<(String, String)>,
@@ -1602,6 +1607,7 @@ impl App {
             typing_since: None,
             mentions: Vec::new(),
             focused: true,
+            refocused: None,
             esc_hold: None,
             notify_mode: NotifyMode::Off,
             notifications: Vec::new(),

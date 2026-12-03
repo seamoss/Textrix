@@ -7,6 +7,18 @@ for macOS and Linux, published from `master` when the version in
 `Cargo.toml` changes. A release needs its section here, which becomes its
 release notes.
 
+## [Unreleased]
+
+### Fixed
+- Clicking back into the terminal from another app selected the message
+  the click landed on, so typing straight away went to that message's keys
+  (`p` pins, `e` edits, `t` opens its thread). That click now only brings
+  you back (nothing under it is selected or opened, though on the input
+  line it still moves the cursor), and coming back by any route leaves no
+  message selected, so what you type goes in the input line. It needs a
+  terminal that reports focus (Ghostty, iTerm2, kitty and WezTerm do; in
+  tmux, `focus-events on`).
+
 ## [0.26.0] - 2026-11-17
 
 ### Added

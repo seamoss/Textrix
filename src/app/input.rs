@@ -40,8 +40,17 @@ impl App {
                     self.offer_upload();
                 }
             }
-            Event::FocusGained => self.focused = true,
-            Event::FocusLost => self.focused = false,
+            Event::FocusGained => {
+                // Back at the terminal: what you type goes in the input
+                // line, not to keys on a message left selected (and the
+                // click that brought it back, if that's still to come,
+                // only does that).
+                if !std::mem::replace(&mut self.focused, true) {
+                    self.refocused = Some(Instant::now());
+                    self.select = None;
+                }
+            }
+            Event::FocusLost => (self.focused, self.refocused) = (false, None),
             Event::Mouse(m) => self.on_mouse(m),
             _ => {}
         }
@@ -49,6 +58,20 @@ impl App {
 
     pub(super) fn on_mouse(&mut self, m: MouseEvent) {
         let at = Position::new(m.column, m.row);
+        if matches!(m.kind, MouseEventKind::Down(_)) && self.focusing_click() {
+            // The click that brings the terminal back only brings it back
+            // (not selecting the message it lands on, to have quick typing
+            // taken as its keys): the cursor's in the input line, where
+            // it's clicked if it's on it.
+            self.select = None;
+            if let Some((area, text_x, skip)) = self.hits.input
+                && area.contains(at)
+                && m.kind == MouseEventKind::Down(MouseButton::Left)
+            {
+                self.input.click(skip, at.x.saturating_sub(text_x) as usize);
+            }
+            return;
+        }
         if let Some(p) = self.sticker_picker.as_mut() {
             let across = p.cols.max(1) as isize;
             match m.kind {
@@ -89,6 +112,15 @@ impl App {
             MouseEventKind::Down(MouseButton::Right) => self.on_right_click(at),
             _ => {}
         }
+    }
+
+    /// Whether a click is the one that gave the terminal focus: it came
+    /// while it hadn't, or just after it got it back (whichever the
+    /// terminal reports first).
+    fn focusing_click(&mut self) -> bool {
+        let just_back = self.refocused.take().is_some_and(|t| t.elapsed() < FOCUS_CLICK);
+        // A click means it has focus, reported yet or not (or ever).
+        !std::mem::replace(&mut self.focused, true) || just_back
     }
 
     /// A right-click on a room or DM in the window list makes it a

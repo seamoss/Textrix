@@ -211,6 +211,9 @@ selection. Click a window in the list to go there, a pane to focus it, a
 message to select it (click again to unselect), a link to open it, a name
 in the member list or a nick on a message to see who they are (see
 [Who's who](#whos-who)), or the input line to move the cursor.
+The click that brings the terminal back from another app only does that
+(nothing under it is selected or opened), and coming back leaves no
+message selected, so what you type right away goes in the input line.
 While the mouse is on, hold Shift (Option in iTerm2 and Terminal.app) and
 drag to select text, or use `c` in selection mode to copy a message.
 
