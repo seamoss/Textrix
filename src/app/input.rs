@@ -538,12 +538,21 @@ impl App {
             return;
         }
         if self.confirm_paste.take().is_some() {
-            // Declining leaves the text in the input line to edit.
-            if matches!(key.code, Char('y' | 'Y')) {
-                self.input.accept_paste();
-                self.submit();
+            let plain = !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT);
+            match key.code {
+                // Enter again (or y) sends it.
+                Enter | Char('y' | 'Y') if plain || key.code == Char('Y') => {
+                    self.input.accept_paste();
+                    self.submit();
+                    return;
+                }
+                // No: it stays in the input line to edit.
+                Esc | Char('n' | 'N') => return,
+                // Anything else is editing it, and does what it does
+                // (Backspace was answering no and deleting nothing, and
+                // Enter asking again, so the paste looked stuck).
+                _ => {}
             }
-            return;
         }
         if let Some(event) = self.confirm_delete.take() {
             let resume = self.resume_edit.take();

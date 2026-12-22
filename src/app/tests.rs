@@ -559,7 +559,9 @@ fn the_status_bars_show_what_you_list() {
     assert!(shown[10].starts_with("[2:Night Owls] [default]"), "{}", shown[10]);
     assert!(shown[9].starts_with(&format!("[{}]", Local::now().format("%a %d %b"))), "a second bar: {}", shown[9]);
     app.confirm_paste = Some(7);
-    assert!(rows(&mut app)[10].contains("[send 7 pasted lines to Night Owls? y/n]"), "prompts always show");
+    let shown = rows(&mut app);
+    assert!(shown[10].contains("[send 7 pasted lines to Night Owls? Enter/y sends, n edits]"), "prompts always show");
+    assert!(shown[11].starts_with("send 7 lines? Enter/y sends, n edits › "), "and where you type: {}", shown[11]);
 
     let mut table = app.cfg.to_table().unwrap();
     table.insert("statusbar".into(), toml::Value::Array(vec![toml::Value::String("tme".into())]));
@@ -2771,6 +2773,27 @@ fn long_pastes_ask_before_sending() {
     assert_eq!((app.confirm_paste, app.input.text().lines().count()), (None, 7), "kept to edit");
     app.on_key(enter);
     app.on_key(key('y'));
+    assert!(app.confirm_paste.is_none() && app.input.is_empty(), "sent");
+
+    // Paragraphs with a blank line between, and a line break at the end:
+    // Backspace was answering no and deleting nothing, and Enter asking
+    // again, so it looked stuck. Backspace edits; Enter again sends.
+    let para = "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
+    app.on_terminal(Event::Paste(format!("{para}\r\r{para}\r\r{para}\r")));
+    app.on_key(enter);
+    assert_eq!(app.confirm_paste, Some(6));
+    app.on_key(KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+    assert_eq!(app.confirm_paste, None);
+    assert!(app.input.text().ends_with("elit."), "the line break went");
+    app.on_key(enter);
+    assert!(app.confirm_paste.is_none() && app.input.is_empty(), "5 lines: within the limit, sent");
+    // Enter twice sends a long one; typing goes on editing it.
+    app.on_terminal(Event::Paste("1\n2\n3\n4\n5\n6\n7".into()));
+    app.on_key(enter);
+    app.on_key(key('!'));
+    assert!(app.confirm_paste.is_none() && app.input.text().ends_with("7!"));
+    app.on_key(enter);
+    app.on_key(enter);
     assert!(app.confirm_paste.is_none() && app.input.is_empty(), "sent");
 
     // Lines you type yourself, and short pastes, just go.

@@ -7,6 +7,17 @@ for macOS and Linux, published from `master` when the version in
 `Cargo.toml` changes. A release needs its section here, which becomes its
 release notes.
 
+## [Unreleased]
+
+### Fixed
+- A paste of more than 5 lines (three paragraphs with blank lines between
+  them can be) looked stuck: Enter asked "send N pasted lines? y/n", but
+  only in the status bar, and every key but `y` quietly answered no and did
+  nothing else, so Backspace deleted nothing and Enter only asked again.
+  Now Enter again (or `y`) sends it, `n` or Esc goes back to editing, and
+  any other key answers no and does what it does (Backspace deletes). The
+  question shows in the input line too, where you're looking.
+
 ## [0.26.1] - 2026-12-03
 
 ### Fixed

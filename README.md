@@ -258,8 +258,9 @@ While you type a command, its usage appears in dim text after the cursor.
 
 What you've typed stays with its window: switch away and it's waiting when
 you come back (`…` in the window list marks windows with unsent text). A
-paste of more than 5 lines asks `y/n` before it's sent, so a stray
-clipboard can't end up in a room; `n` leaves it in the input line to edit
+paste of more than 5 lines asks before it's sent, in the input line, so a
+stray clipboard can't end up in a room: Enter again (or `y`) sends it, `n`
+or Esc leaves it to edit, and any other key just goes on editing it
 (`paste_confirm_lines`, 0 turns it off). Lines you type with Shift+Enter
 never ask.
 

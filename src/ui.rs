@@ -2915,7 +2915,7 @@ fn status_prompt(app: &App) -> Option<Span<'static>> {
     let text = if let Some(prompt) = app.quit_prompt() {
         return Some(Span::styled(prompt, loud));
     } else if let Some(lines) = app.confirm_paste {
-        format!("send {lines} pasted lines to {}? y/n", win.title())
+        format!("send {lines} pasted lines to {}? Enter/y sends, n edits", win.title())
     } else if let Some(what) = app.upload_summary() {
         format!("upload {what} to {}? Enter/y uploads, n keeps it as text", win.title())
     } else if app.confirm_delete.is_some() {
@@ -2975,7 +2975,14 @@ fn draw_input(f: &mut Frame, area: Rect, app: &App) -> (Rect, u16, usize) {
         Some(label) => label.chars().take(32).collect(),
         None => win.title().chars().take(24).collect(),
     };
-    let prompt = format!("[{label}] ");
+    // A long paste waiting to go asks here, where you're looking (and in
+    // the status bar).
+    let (prompt, prompt_style) = match app.confirm_paste {
+        Some(lines) => {
+            (format!("send {lines} lines? Enter/y sends, n edits › "), t.accent.add_modifier(Modifier::BOLD))
+        }
+        None => (format!("[{label}] "), t.frame),
+    };
     let prompt_w: usize = prompt.chars().map(|c| c.width().unwrap_or(0)).sum();
     let avail = (area.width as usize).saturating_sub(prompt_w).max(1);
 
@@ -3005,7 +3012,7 @@ fn draw_input(f: &mut Frame, area: Rect, app: &App) -> (Rect, u16, usize) {
         used += w;
     }
 
-    let mut spans = vec![Span::styled(prompt, t.frame), Span::raw(text)];
+    let mut spans = vec![Span::styled(prompt, prompt_style), Span::raw(text)];
     if app.input.cursor() == chars.len()
         && let Some(hint) = app.input_hint()
     {
