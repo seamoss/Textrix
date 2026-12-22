@@ -7,7 +7,7 @@ for macOS and Linux, published from `master` when the version in
 `Cargo.toml` changes. A release needs its section here, which becomes its
 release notes.
 
-## [Unreleased]
+## [0.26.2] - 2026-12-21
 
 ### Fixed
 - A paste of more than 5 lines (three paragraphs with blank lines between
